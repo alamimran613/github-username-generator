@@ -841,19 +841,52 @@ if (document.readyState === 'loading') {
   initializeApp();
 }
 
-// Visitor Counter Integration using CountAPI
-const counterNamespace = "github-username-generator";
-  const counterKey = "visitors";
+// Visitor Counter Integration using Abacus (free, no API key needed)
+const VISITOR_COUNTER = {
+  API_BASE: 'https://abacus.jasoncameron.dev',
+  NAMESPACE: 'alamimran613.github.io',
+  // Use a separate counter for local testing so the real count is not affected
+  KEY: ['localhost', '127.0.0.1'].includes(window.location.hostname)
+    ? 'github-username-generator-test'
+    : 'github-username-generator',
+  STORAGE_KEY: 'github_username_visitor_counted'
+};
 
-  async function updateVisitorCount() {
-    try {
-      // Increment and get visitor count
-      const res = await fetch(`https://api.countapi.xyz/get/${counterNamespace}/${counterKey}`);
-      const data = await res.json();
-      document.getElementById("visitor-count").innerText = data.value;
-    } catch (err) {
-      console.error("Visitor counter error:", err);
-    }
+let visitorCountRequest = null;
+
+/**
+ * Show the visitor count. Runs once per page load, even if called again,
+ * so a visitor is never counted twice.
+ */
+function updateVisitorCount() {
+  if (!visitorCountRequest) {
+    visitorCountRequest = loadVisitorCount();
   }
+  return visitorCountRequest;
+}
 
-  updateVisitorCount();
+async function loadVisitorCount() {
+  const counterElement = document.getElementById('visitor-count');
+  if (!counterElement) return;
+
+  try {
+    // New visitor: "hit" adds 1. Returning visitor: "get" only reads the count.
+    const action = localStorage.getItem(VISITOR_COUNTER.STORAGE_KEY) ? 'get' : 'hit';
+    const { API_BASE, NAMESPACE, KEY } = VISITOR_COUNTER;
+
+    const response = await fetch(`${API_BASE}/${action}/${NAMESPACE}/${KEY}`);
+    if (!response.ok) {
+      throw new Error(`Unexpected response: ${response.status}`);
+    }
+
+    const data = await response.json();
+    counterElement.textContent = data.value;
+    localStorage.setItem(VISITOR_COUNTER.STORAGE_KEY, 'true');
+  } catch (error) {
+    console.error('Visitor counter error:', error);
+    // Hide the counter instead of showing a wrong number
+    counterElement.parentElement.style.display = 'none';
+  }
+}
+
+updateVisitorCount();

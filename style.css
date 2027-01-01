@@ -783,6 +783,9 @@ button.loading::after {
   font-weight: bold;
   color: #fff;
 }
+[data-theme="light"] .visitor-counter span {
+  color: var(--text-color);
+}
 
 /* ========================================
    Adsterra Native Banner Styling
